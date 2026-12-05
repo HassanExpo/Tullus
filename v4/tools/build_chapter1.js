@@ -850,6 +850,8 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
 {
   const m = clone(map(57));
   m.displayName = "Old Watchtower"; rename(57, "Ch1 Old Watchtower");
+  // back to the road: the gap in the road's top edge is one tile wide (x 27); x 26/28 were dead ends that bounced you back
+  for (const id of [1, 2, 3]) retarget(m, id, 55, 27, 0, 0);
   for (const id of [6, 7, 8]) {
     const y = m.events[id].y;
     setEvent(m, id, { pages: [
@@ -859,11 +861,12 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
   }
   save(mapFile(57), m);
 }
-{ const m = clone(map(56)); rename(56, "Ch1 Watchtower Stairs"); for (const id of [3, 4, 5]) for (const c of m.events[id].pages[0].list) if (c.code === 201) c.parameters[3] = 16; save(mapFile(56), m); }
+{ const m = clone(map(56)); rename(56, "Ch1 Watchtower Stairs"); for (const id of [3, 4]) for (const c of m.events[id].pages[0].list) if (c.code === 201) c.parameters[3] = 16; removeEvent(m, 5); save(mapFile(56), m); }
 {
   const m = clone(map(58));
   m.displayName = "Watchtower Top"; rename(58, "Ch1 Watchtower Top"); bgsOf(m, "Wind1");
   for (const id of [1, 2, 3]) { m.events[id].y = 15; m.events[id].pages[0].trigger = 1; }
+  retarget(m, 3, 56, 4, 0, 0); // the stairs are two tiles wide (x 3-4)
   addEvent(m, "Spyglass", spot(m, 16, 15, "spyglass"), [
     page({ img: ["!Other2", 7], dir: 8, fix: true, list: [
       ...narr("An old spyglass is mounted on the parapet.", "From here, the eastern town can finally", "be seen in the distance."),
@@ -889,6 +892,10 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
   m.displayName = "Road to the Eastern Town"; rename(59, "Ch1 Road to Town"); bgmOf(m, "Field2");
   retarget(m, 4, 14, 24, 47, 8);
   retarget(m, 5, 14, 24, 47, 8);
+  // a hundred years earlier the town isn't there: the gate leads to its ruins instead
+  for (const id of [4, 5]) m.events[id].pages.push(page({ cond: { sw: SW.ch1Done }, trig: "touch", pri: "below", list: [
+    ...narr("Where the town will one day stand,", "there are only ruins."), transfer(10, 12, 1, 2),
+  ] }));
   const CH = ["People1", 1, "Child"];
   addEvent(m, "Roadside Child", spot(m, 9, 7, "child59"), [
     page({ img: ["People1", 1], dir: 2, list: [
@@ -985,7 +992,8 @@ const GHOST_EVENT = {};
     ...say(R1, "My daughter was eight yesterday."), ...say(R1, "Today she's twelve."),
     ...say(R1, "Tomorrow..."), wait(30), ...say(R1, "I don't know."),
   ]);
-  resident("Resident (window)", spot(m, 13, 24, "r2"), ["People1", 7], 8, [
+  // moved from (13,24), where she blocked the only way out of the house door
+  resident("Resident (window)", spot(m, 8, 25, "r2"), ["People1", 7], 8, [
     ...narr("A woman stares through a window."), ...say(R2, "I remember burying my husband."),
     ...narr("You look inside.", "Her husband is sitting at the table."),
     ...say(R2, "He's standing in his house."),
@@ -1241,12 +1249,19 @@ for (const c of ces[CE.clue].list) {
       ...route(-1, [M.tDown]), ...narr("You turn."), ...narr("Nobody is there."),
       fadeOut(), fadeBgs(2), wait(90),
       ...dim("\\{END OF CHAPTER I"), ...dim("\\{THE TOWN THAT WASN'T"),
-      sw(SW.ch1Done), self("A"), bgm("Theme6", 60), fadeIn(),
+      sw(SW.ch1Done), sw(SW.ch2Open), self("A"), bgm("Theme6", 60), fadeIn(),
       ...narr("\\C[6]You are in the same place, one hundred\\C[0]", "\\C[6]years in the past.\\C[0]"),
       ...narr("If killing the creature was supposed to", "fix the fracture, why did fixing it make", "everything worse?"),
+      ...narr("\\C[6]Climb out of the ruins to the north.\\C[0]"),
     ] }),
     page({ cond: { sw: SW.past, self: "A" }, trig: "action", pri: "below" }),
   ]);
+  // after the chapter the ruins open onto the road (they used to lead back down into the ruins under the town)
+  for (const id of [1, 2, 4]) m.events[id].pages.push(page({ cond: { sw: SW.ch1Done }, trig: "touch", pri: "below", list: [
+    se("Move1"), sw(SW.ch2Open), transfer(59, 21, 6, 2),
+  ] }));
+  // leftover test events on the south edge reset every achievement when stepped on
+  for (const id of [3, 5, 6, 8, 9]) if (m.events[id] && JSON.stringify(m.events[id]).includes("ResetAchievements")) removeEvent(m, id);
   save(mapFile(10), m);
 }
 
@@ -1256,7 +1271,7 @@ const ph = (who, ...lines) => say(who, "\\C[8][Placeholder]\\C[0]", ...lines);
 {
   const m = clone(map(61));
   m.displayName = "The City"; rename(61, "Skel City (Revelation)");
-  for (const id of [56, 68, 69]) retarget(m, id, 59, 29, 1, 2);
+  for (const id of [56, 68, 69]) retarget(m, id, 59, 25, 1, 2);       // back to the road: below the north exit (29,1 is a closed-off pocket)
   for (const id of [66, 67]) retarget(m, id, 50, 11, 20, 8);         // west -> garrison (repeating battle)
   retarget(m, 59, 40, 1, 9, 6);                                    // door -> forest
   retarget(m, 63, NEW.monastery, 10, 14, 8);                        // door -> monastery
