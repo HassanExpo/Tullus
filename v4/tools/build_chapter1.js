@@ -2022,7 +2022,8 @@ const SIDE_QUEST = {
   const cats = JSON.parse(oc["Categories:arraystruct"]);
   const gi = cats.findIndex((c) => JSON.parse(c)["Name:str"] === "General");
   const general = JSON.parse(cats[gi]);
-  const opts = JSON.parse(general["List:arraystruct"]).filter((o) => JSON.parse(o)["Symbol:str"] !== "questMarkers");
+  // "Random Encounters" is a playtest tool: drop it from General (Playtest > Random Encounters stays)
+  const opts = JSON.parse(general["List:arraystruct"]).filter((o) => !["questMarkers", "randomEncounters"].includes(JSON.parse(o)["Symbol:str"]));
   const base = JSON.parse(opts.find((o) => JSON.parse(o)["Symbol:str"] === "alwaysDash"));
   const marker = { ...base, "Symbol:str": "questMarkers", "Icon:num": "190", "TextStr:str": "Quest Markers", "TextJS:func": S("return 'Quest Markers';"),
     "DefaultJS:func": S("const config = arguments[0];\nconst symbol = arguments[1];\nConfigManager[symbol] = false;"),
