@@ -27,11 +27,6 @@ Changes from **V3.01** to **V4**. The V4 game is in the `v4/` folder; V3.01 is s
 - **Temporal Rend** (turn 3): a heavy hit with camera zoom and focus.
 - **Finale**: Slash animation on "You strike.", music and sound cut out on "Silence.", every Pierce animation at once as cracks of light spread, Light All 3 + Balls of Light for the wave of energy. You receive the **Time Beast's Skull**.
 
-### Music
-- **Boss battle themes**: the Time Beast has its own theme, and Phase III ("Again... Have I done this before?") switches to a second, heavier one. Both are from the RPG Maker MZ Fantasy Resource Pack (music by Kensei).
-- **Time Beast's chamber** is silent apart from the dark ambience, so the boss theme hits with the roar.
-- **Saragosa** plays a quiet, uneasy theme while time is broken, and switches to a brighter town theme once the beast is dead and the town stabilises.
-
 ### Secret
 - Small secret side story added.
 
@@ -77,6 +72,3 @@ Changes from **V3.01** to **V4**. The V4 game is in the `v4/` folder; V3.01 is s
 - **Map links**: roads, the Crossroads, the Inn and the watchtower stairs connect to the right maps and tiles in story order.
 - **Uri's arrival scene** can no longer replay if you reach the town out of order (e.g. via debug teleport).
 - **Evie, Lance and Tav** could only be recruited in an old, unreachable guild map — now part of the main story.
-- **Leaving the ruins** after the Time Beast's chamber put you on a ledge below the cellar hatch that you couldn't step up from. You now arrive inside the Town Hall, next to the hatch.
-- **Eastern Road → village**: the upper path ran two transfers in a row, causing a flash and dropping you on the lower path. It now takes you straight to the upper path.
-- **Uri** can now be spoken to across his desk in the Town Hall.
