@@ -21,7 +21,7 @@ The current version is in [`v4/`](v4/). Open `v4/game.rmmzproject` in RPG Maker 
 - **J**: quest journal
 - **Shift+J**: show or hide the quest tracker
 
-See [PATCH_NOTES.md](PATCH_NOTES.md) for what changed from V3.01 to V4. The previous version is kept in [`V3.01/`](V3.01/).
+See the [patch notes](CONTRIBUTING.md) (the Contributing tab above) for what changed from V3.01 to V4. The previous version is kept in [`V3.01/`](V3.01/).
 
 ## Tools
 
