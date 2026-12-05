@@ -318,7 +318,7 @@ troops[TROOP_TB] = {
       fadeBgm(1), flash([255, 255, 255, 120], 30),
       ...narr("PHASE III", "You see brief versions of yourself", "fighting throughout the arena."),
       ...say(["", 0, "???"], "\\C[8]Again...\\C[0]"), ...say(["", 0, "???"], "\\C[8]Again...\\C[0]"), ...say(["", 0, "???"], "\\C[8]Again...\\C[0]"),
-      ...say(HERO, "...Have I done this before?"), C(132, [audio("Battle7")]), bgm("Battle7"),
+      ...say(HERO, "...Have I done this before?"), C(132, [audio("RPGM-FantasyResource02")]), bgm("RPGM-FantasyResource02"), // phase III theme
     ]),
     tpage({ enemyValid: true, enemyHp: 12 }, [
       ...narr("The beast weakens. The temporal sphere", "begins collapsing."),
@@ -391,7 +391,7 @@ ce(CE.clue, "Ch1 Town Shift Check", ifVarGe(VAR.clues, 3, ifSw(SW.townShift, fal
   ...route(0, [M.throughOn, M.speed(3), M.right, M.right, M.right, M.right, M.right, M.right, M.invis]),
   ...narr("One woman passes directly through you."),
   sw(SW.ghostWalk, false),
-  flash([255, 255, 255, 200], 30), tint(TONE.normal, 30), bgm("Town2"),
+  flash([255, 255, 255, 200], 30), tint(TONE.normal, 30), bgm("Town8"),
   ...narr("Then— everything returns."),
   ...narr("The residents continue their lives as", "if nothing happened."),
   ...say(HERO, "...I need to tell Uri."),
@@ -602,6 +602,8 @@ save(mapFile(NEW.tower), tower);
   const m = fromTemplate(53, "Map053_template.json");
   rename(53, "Ch1 Eastern Road 2"); bgmOf(m, "Field1"); encounters(m, [1, 3]); m.displayName = "The Eastern Road";
   Object.assign(m.events[3], { x: 0, y: 8 }); Object.assign(m.events[1], { x: 0, y: 9 }); // west -> village
+  // the template's upper west exit had two transfers back to back (a flash, then the lower tile): keep only the first
+  for (const id of [1, 2, 3, 4]) for (const pg of m.events[id].pages) { let seen = false; pg.list = pg.list.filter((c) => c.code !== 201 || (!seen && (seen = true))); }
   Object.assign(m.events[4], { x: 29, y: 8 }); Object.assign(m.events[2], { x: 29, y: 9 }); // east -> Crossroads
   addEvent(m, "Signpost", [8, 8], [page({ list: narr("East: The Crossroads.", "West: The Adventurer's Guild.") })]);
   save(mapFile(53), m);
@@ -928,7 +930,7 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
 const GHOST_EVENT = {};
 {
   const m = clone(map(14));
-  rename(14, "Ch1 Uri's Town"); bgmOf(m, "Town2");
+  rename(14, "Ch1 Uri's Town"); bgmOf(m, "Town8"); // quiet and uneasy while time is broken; Town2 once it's mended
   // old guild door -> Town Hall (Uri's house)
   for (const id of [33, 34, 35]) retarget(m, id, 52, 9, 14, 8);
   // south road: exit back to the road (was the forest) + farewell after payment
@@ -1004,11 +1006,12 @@ const GHOST_EVENT = {};
       ...narr("Outside, everything becomes still."),
       ...narr("No changing seasons.", "No disappearing buildings.", "No flickering streets."),
       ...narr("For the first time in weeks, the town", "exists in one moment."),
-      se("Applause1"), ...narr("The residents look around.", "Then celebrate."),
+      se("Applause1"), bgm("Town2"), ...narr("The residents look around.", "Then celebrate."),
       ...narr("\\C[6]Bring the skull to Uri at the Town Hall.\\C[0]"),
       self("A"),
     ] }),
-    page({ cond: { sw: SW.beastDead, self: "A" }, trig: "action", pri: "below" }),
+    // from then on the town keeps its brighter theme
+    page({ cond: { sw: SW.beastDead, self: "A" }, trig: "parallel", pri: "below", list: [bgm("Town2"), erase()] }),
   ]);
   // farewell at the gate (after Uri pays)
   const crowd = [["Uri", [22, 42], ["People2", 0]], ["Resident", [26, 42], ["People2", 1]], ["Child", [21, 41], ["People1", 0]], ["Resident", [27, 41], ["People1", 7]]];
@@ -1048,7 +1051,7 @@ for (const c of ces[CE.clue].list) {
   const m = clone(map(52));
   m.displayName = "Town Hall"; rename(52, "Ch1 Town Hall (Uri's House)");
   retarget(m, 3, 14, 24, 13, 2);
-  setEvent(m, 7, { name: "Uri", pages: [
+  const uriPages = [
     page({ img: ["People2", 0], dir: 2, list: say(URI, "Look around the town first. Speak with", "the people. You'll see what I mean.") }),
     page({ cond: { sw: SW.townShift }, img: ["People2", 0], dir: 2, list: [
       ...say(HERO, "There's something underneath the town."),
@@ -1083,7 +1086,15 @@ for (const c of ces[CE.clue].list) {
       sw(SW.paid),
     ] }),
     page({ cond: { sw: SW.paid }, img: ["People2", 0], dir: 2, list: say(URI, "Everyone is waiting at the south gate.") }),
-  ] });
+  ];
+  setEvent(m, 7, { name: "Uri", pages: uriPages });
+  // Uri sits behind his desk: invisible stand-ins on the desk tiles let you talk to him across it
+  const [ux, uy] = [m.events[7].x, m.events[7].y];
+  for (const dx of [-1, 0, 1]) {
+    const x = ux + dx, y = uy + 1;
+    if (passable(m, x, y) || occupied(m, x, y)) continue; // only on the solid desk itself
+    addEvent(m, "Uri (across the desk)", [x, y], uriPages.map((p) => ({ ...clone(p), image: { ...p.image, characterName: "" }, priorityType: 1 })));
+  }
   const hatch = spot(m, 14, 12, "hatch");
   addEvent(m, "Cellar hatch", hatch, [
     page({ img: ["!Other1", 4], dir: 2, fix: true, pri: "same", list: narr("An old cellar hatch, bolted shut.") }),
@@ -1104,7 +1115,8 @@ for (const c of ces[CE.clue].list) {
   const [hx, hy] = GHOST_EVENT.hatch;
   for (const id of [17, 18, 19]) {
     setEvent(m, id, { pages: [
-      page({ trig: "touch", pri: "below", list: [transfer(52, hx, hy + 1, 2)] }),
+      // land left of the hatch, inside the room (below it is a ledge you can't step up from; right of it is a solid shelf)
+      page({ trig: "touch", pri: "below", list: [transfer(52, hx - 1, hy, 6)] }),
       page({ cond: { sw: SW.past }, trig: "touch", pri: "below", list: [transfer(10, 12, 1, 2)] }),
     ] });
   }
@@ -1136,7 +1148,7 @@ for (const c of ces[CE.clue].list) {
 }
 {
   const m = clone(map(13));
-  m.displayName = "The Heart of the Ruins"; rename(13, "Ch1 Time Beast Chamber"); bgmOf(m, "Dungeon5");
+  m.displayName = "The Heart of the Ruins"; rename(13, "Ch1 Time Beast Chamber"); bgmOf(m, ""); // no music: only the darkness ambience until the roar
   removeEvent(m, 2); removeEvent(m, 3);
   const beast = addEvent(m, "Time Beast", [15, 10], [
     page({ img: ["$BigMonster2", 0], dir: 6, fix: true, step: true, list: narr("The creature watches you from within", "the distortion.") }),
@@ -1157,7 +1169,7 @@ for (const c of ces[CE.clue].list) {
       tint(TONE.normal, 20), ...narr("All existing at once."),
       se("Monster3", 100, 70), shake(8, 8, 40), ...narr("The creature turns.", "It roars."),
       ...say(HERO, "You're doing this..."),
-      C(132, [audio("Battle5")]),
+      C(132, [audio("RPGM-FantasyResource01")]), // the Time Beast's own theme
       battle(TROOP_TB),
       C(132, [audio(rd("System.json").battleBgm.name)]),
       flash([255, 255, 255, 220], 40), se("Collapse4"),
@@ -1450,11 +1462,13 @@ const weapon = (id, n) => C(127, [id, 0, 0, n, false]);
 const armor = (id, n) => C(128, [id, 0, 0, n, false]);
 const recoverAll = () => C(314, [0, 0]);
 // Battle Processing with win / lose branches (can't escape, can lose)
-const battleWL = (troop, win, lose) => [
+const battleWL = (troop, win, lose, music = null) => [
+  ...(music ? [C(132, [audio(music)])] : []),
   C(301, [0, troop, false, true]),
   C(601, []), ...shift(win, 1), C(0, [], 1),
   C(603, []), ...shift(lose, 1), C(0, [], 1),
   C(604, []),
+  ...(music ? [C(132, [audio(rd("System.json").battleBgm.name)])] : []),
 ];
 
 // --- database
@@ -1663,7 +1677,7 @@ function blankMap(id, name, parentId, file, displayName) {
       ...narr("You wake on the floor of the shop.", "The air reeks of sulfur."),
       ...say(AG, "Hehehe... not ripe yet, dearie.", "Come back when you're a little tastier."),
       item(ITEM_CRYSTAL, 1),
-    ]),
+    ], "Battle6"),
   ];
 
   ev.pages = [
