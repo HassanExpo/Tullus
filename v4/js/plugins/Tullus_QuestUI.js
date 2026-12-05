@@ -65,6 +65,20 @@
     return _collidedEvents.call(this, x, y);
   };
 
+  // ------------------------------------------------------ keep wanderers out of doorways
+  // Events whose note has <Avoid Doors> (wandering NPCs and animals, set by the build script)
+  // never step onto region 60, which marks the tiles around doors and map exits.
+  const DOOR_REGION = 60;
+  const _eventMapPassable = Game_Event.prototype.isMapPassable;
+  Game_Event.prototype.isMapPassable = function (x, y, d) {
+    const data = this.event();
+    if (data && data.meta && data.meta["Avoid Doors"]) {
+      const x2 = $gameMap.roundXWithDirection(x, d), y2 = $gameMap.roundYWithDirection(y, d);
+      if ($gameMap.regionId(x2, y2) === DOOR_REGION) return false;
+    }
+    return _eventMapPassable.call(this, x, y, d);
+  };
+
   // ------------------------------------------------------------ quest markers
   const _loadPoints = Scene_Map.prototype.loadSQSPoints;
   Scene_Map.prototype.loadSQSPoints = function () {

@@ -1879,6 +1879,51 @@ const SIDE_QUEST = {
   log("  [hedge] blockers over decorated hedge cells:", n);
 }
 
+// --- keep wandering NPCs and animals out of doorways
+// Every tile within 2 steps of a door/exit gets region 60, and every event that walks on its own
+// (random movement, or a custom route with random steps) gets <Avoid Doors> (handled in Tullus_QuestUI.js).
+// Standing NPCs and cutscene movement are untouched; tiles where an event starts are never marked,
+// so wanderers that walk back home ("Move to Home") can always reach their spot.
+{
+  const REGION = 60, R = 2;
+  const moves = (p) => p.moveType === 1 || p.moveType === 2 || (p.moveType === 3 && p.moveRoute.list.some((c) => c.code === 9 || c.code === 10));
+  let maps = 0, tagged = 0;
+  // original maps plus the ones this script creates (village houses, inn, well...)
+  for (const f of new Set([...fs.readdirSync(SRC), ...Object.keys(out)].filter((f) => /^Map\d+\.json$/.test(f)))) {
+    const m = out[f] || clone(rd(f));
+    const wanderers = m.events.filter((e) => e && e.pages.some((p) => (p.image.characterName || p.image.tileId) && moves(p)));
+    const doors = m.events.filter((e) => e && e.pages.some((p) => p.list.some((c) => c.code === 201)));
+    if (!wanderers.length || !doors.length) continue;
+    const W = m.width, H = m.height, at = (x, y) => (5 * H + y) * W + x;
+    const nearDoor = (x, y) => doors.some((d) => Math.abs(d.x - x) + Math.abs(d.y - y) <= R);
+    // a wanderer whose home is in a door area would stand guard there: move it to the nearest free tile outside
+    for (const e of wanderers) {
+      if (!nearDoor(e.x, e.y)) continue;
+      const seen = new Set([e.x + "," + e.y]), q = [[e.x, e.y]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (!nearDoor(x, y) && !occupied(m, x, y)) { log(`  [doors] ${e.name} moved off a doorway (${e.x},${e.y}) -> (${x},${y})`); Object.assign(e, { x, y }); break; }
+        for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(nx + "," + ny) || !passable(m, nx, ny)) continue;
+          seen.add(nx + "," + ny); q.push([nx, ny]);
+        }
+      }
+    }
+    const starts = new Set(m.events.filter(Boolean).map((e) => e.x + "," + e.y));
+    for (const d of doors) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const x = d.x + dx, y = d.y + dy;
+      if (Math.abs(dx) + Math.abs(dy) > R || x < 0 || y < 0 || x >= W || y >= H) continue;
+      if ((dx || dy) && starts.has(x + "," + y)) continue;
+      if (m.data[at(x, y)] === 0) m.data[at(x, y)] = REGION;
+    }
+    for (const e of wanderers) if (!/<Avoid Doors>/.test(e.note || "")) { e.note = (e.note ? e.note + "\n" : "") + "<Avoid Doors>"; tagged++; }
+    if (!out[f]) save(f, m);
+    maps++;
+  }
+  log("  [doors] wanderers kept out of doorways:", tagged, "on", maps, "maps");
+}
+
 // --- plugin parameters (quests, pointer arrows, achievements)
 {
   const plugSrc = path.join(SRC, "plugins.js.bak");
