@@ -159,6 +159,7 @@ const item = (id, n) => C(126, [id, n >= 0 ? 0 : 1, 0, Math.abs(n)]);
 const battle = (troop) => C(301, [0, troop, false, false]);
 const erase = () => C(214, []);
 const callCE = (id) => C(117, [id]);
+const achieve = (id) => C(357, ["PKD_SimpleAchievements", "UnlockAchievement", "Unlock achievement", { achievementId: id }]);
 // --- recruitable companions (actors 2-4). They join at the leader's current level, fully healed.
 const EVIE = ["Actor1", 5, "Evie"], LANCE = ["Actor1", 6, "Lance"], TAV = ["SF_Actor3", 5, "Tav"];
 const joinParty = (actorId, name, swId) => [
@@ -796,7 +797,7 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
       se("Growl"), shake(3, 6, 20), balloon(-1, 1),
       ...narr("A sound comes from the nearby woods!"),
       battle(1),
-      wait(20), C(212, [appearMark, ANIM.flashSmall, false]), wait(16), sw(SW.campFight), self("A"), wait(30),
+      wait(20), C(212, [appearMark, ANIM.flashSmall, false]), wait(16), sw(SW.campFight), self("A"), achieve("ch1_camp"), wait(30),
       ...narr("Someone is hiding beneath an", "overturned wagon."),
     ] }),
     page({ cond: { self: "A" }, img: ["!$Journal", 0], fix: true, pri: "same", list: narr("\\C[6]\"We reached the town tomorrow.\"\\C[0]") }),
@@ -833,7 +834,7 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
       wait(30), ...narr("She wipes her eyes and stands."),
       ...say(TAV, "...I'm Tav. Sorcerer."),
       ...say(TAV, "If they're out there somewhere, in some", "other when... I'm going to find them."),
-      ...joinParty(4, "Tav", SW.tavJoined),
+      ...joinParty(4, "Tav", SW.tavJoined), achieve("ch1_party"),
     ] }),
     emptyPage({ sw: SW.tavJoined }),
   ]);
@@ -879,7 +880,7 @@ const VILLAGER = (img, name) => [img[0], img[1], name];
       tint(TONE.ruins, 10), se("Darkness3"), wait(20), ...narr("For an instant, nothing stands there", "except ruins."),
       tint(TONE.normal, 20), ...narr("You lower the spyglass."), ...narr("The town appears normal again."),
       ...narr("You look through it once more."), wait(40), ...narr("Normal."),
-      sw(SW.vision), ...narr("\\C[6]Continue east toward the town.\\C[0]"),
+      sw(SW.vision), achieve("ch1_vision"), ...narr("\\C[6]Continue east toward the town.\\C[0]"),
     ] }),
     page({ cond: { sw: SW.vision }, img: ["!Other2", 7], dir: 8, fix: true, list: narr("Through the spyglass, the town looks...", "normal.") }),
   ]);
@@ -1325,7 +1326,6 @@ const QID = "ch1_main";
 const js = (code) => C(355, [code]);
 const quest = (...calls) => js(calls.map((c) => "SQSM." + c + ";").join(" "));
 const advance = (done, next) => quest(`CompleteTaskForQuest("${QID}", ${done})`, `ShowTaskForQuest("${QID}", ${next})`);
-const achieve = (id) => C(357, ["PKD_SimpleAchievements", "UnlockAchievement", "Unlock achievement", { achievementId: id }]);
 const outMap = (id) => out[mapFile(id)];
 const evNamed = (mapId, name) => {
   const e = outMap(mapId).events.find((x) => x && x.name === name);
@@ -1360,10 +1360,13 @@ inject(evNamed(NEW.innF1, "Morning").pages[0].list, [advance(3, 4)], isSelf);
 inject(evNamed(48, "Tav").pages[1].list, [advance(4, 5)], isSw(SW.campTraveller));
 inject(evNamed(58, "Spyglass").pages[0].list, [advance(5, 6)], isSw(SW.vision));
 inject(evNamed(14, "Arrival").pages[0].list, [advance(6, 7), quest(`ShowDescriptionForQuest("${QID}", 3)`)], isSw(SW.metUri));
-inject(ces[CE.clue].list, [advance(7, 8)], isSw(SW.townShift));
+inject(ces[CE.clue].list, [advance(7, 8), achieve("ch1_clues")], isSw(SW.townShift));
 inject(evNamed(52, "Uri").pages[1].list, [advance(8, 9)]);
 inject(evNamed(11, "Descent").pages[0].list, [advance(9, 10)], isSelf);
-inject(evNamed(13, "Boss encounter").pages[0].list, [advance(10, 11), quest(`ShowDescriptionForQuest("${QID}", 4)`), achieve("ch1_beast")], isSw(SW.beastDead));
+inject(evNamed(13, "Boss encounter").pages[0].list, [advance(10, 11), quest(`ShowDescriptionForQuest("${QID}", 4)`), achieve("ch1_beast"),
+  // whole party still standing when the beast falls
+  C(111, [12, "$gameParty.members().every((a) => a.isAlive())"]), C(357, ["PKD_SimpleAchievements", "UnlockAchievement", "Unlock achievement", { achievementId: "ch1_flawless" }], 1), C(0, [], 1), C(412, []),
+], isSw(SW.beastDead));
 inject(evNamed(52, "Uri").pages[3].list, [advance(11, 12)]);
 inject(evNamed(10, "100 years earlier").pages[0].list, [
   quest(`CompleteTaskForQuest("${QID}", 12)`, `ShowDescriptionForQuest("${QID}", 5)`, `CompleteQuest("${QID}")`),
@@ -1686,7 +1689,7 @@ function blankMap(id, name, parentId, file, displayName) {
       se("Item3"), weapon(WPN_AG, 1), armor(ARM_AG, 1),
       ...narr("Obtained \\C[3]Mephisto's Grasp\\C[0] and", "\\C[3]Robe of the Abyss\\C[0]!"),
       ...say(AG, "Now then... Potions? Magical items?", "Auntie's open for business."),
-      sw(SW.agDone), sideStep(4, 0), sideDesc(4), quest(`CompleteQuest("${SQID}")`),
+      sw(SW.agDone), achieve("ch1_agatha"), sideStep(4, 0), sideDesc(4), quest(`CompleteQuest("${SQID}")`),
     ], [
       tint(TONE.normal, 30), recoverAll(), ...route(0, AG_HUMAN),
       ...narr("You wake on the floor of the shop.", "The air reeks of sulfur."),
@@ -2001,6 +2004,12 @@ const SIDE_QUEST = {
   const list = JSON.parse(ach["achievements:structA"]).filter((a) => !/^ch1_/.test(JSON.parse(a).id));
   const mk = (aid, name, desc, img, hidden, me) => S({ id: aid, name, description: desc, unlocked_image: img, locked_image: "achievement_locked", "is_hidden:b": String(hidden), unlockAchievementME: me, unlockPreviewImagePosition: "topRight", "unlockPreviewAnimation:int": "0", extraImage: "" });
   list.push(mk("ch1_beast", "Fracture Mended", "Defeated the Time Beast beneath Uri's town.", "achievement_example3", false, "Item"));
+  list.push(mk("ch1_vision", "Through the Glass", "Saw the town's other times through the watchtower spyglass.", "achievement_example", false, "Item"));
+  list.push(mk("ch1_camp", "Something in the Woods", "Survived the ambush at the abandoned camp.", "achievement_example", false, "Item"));
+  list.push(mk("ch1_party", "Full Company", "Evie, Lance and Tav joined your party.", "achievement_example2", false, "Item"));
+  list.push(mk("ch1_clues", "Asking Around", "Questioned all three residents of Saragosa.", "achievement_example", false, "Item"));
+  list.push(mk("ch1_flawless", "Untouched by Time", "Defeated the Time Beast with the whole party still standing.", "achievement_example3", false, "Item"));
+  list.push(mk("ch1_agatha", "Auntie's Favourite", "Survived Auntie Agatha's true form.", "achievement_example2", true, "Mystery"));
   list.push(mk("ch1_complete", "Again...", "Completed Chapter I: The Town That Wasn't.", "achievement_example2", true, "Mystery"));
   ach["achievements:structA"] = S(list);
 
