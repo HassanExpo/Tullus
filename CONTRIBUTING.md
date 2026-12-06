@@ -1,7 +1,7 @@
-# Tullus: Duality — V4 Patch Notes
+# Tullus: Duality — v1.0.0 Patch Notes
 
-Changes from **V3.01** to **V4**. The V4 game is in the `v4/` folder; V3.01 is still in `V3.01/`.
-`v4/tools/build_chapter1.js` regenerates the V4 data from a clean V3.01 data backup.
+Changes from **v0.3.1** (formerly V3.01) to **v1.0.0** (formerly V4). The game is in the `v4/` folder; v0.3.1 is still in `V3.01/`.
+`v4/tools/build_chapter1.js` regenerates the game data from a clean V3.01 data backup.
 
 ---
 

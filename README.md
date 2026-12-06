@@ -16,12 +16,28 @@ Defeat it, and the town is saved. Or is it? A blinding light, and you wake **one
 
 ## Playing
 
-The current version is in [`v4/`](v4/). Open `v4/game.rmmzproject` in RPG Maker MZ and press Playtest, or serve the `v4/` folder and open `index.html` in a browser.
+The current version, **v1.2.1**, is in [`v4/`](v4/). Open `v4/game.rmmzproject` in RPG Maker MZ and press Playtest, or serve the `v4/` folder and open `index.html` in a browser.
 
 - **J**: quest journal
 - **Shift+J**: show or hide the quest tracker
 
-See the [patch notes](CONTRIBUTING.md) (the Contributing tab above) for what changed from V3.01 to V4. The previous version is kept in [`V3.01/`](V3.01/).
+See the [patch notes](CONTRIBUTING.md) (the Contributing tab above) for what changed from v0.3.1 to v1.0.0. The previous version is kept in [`V3.01/`](V3.01/).
+
+Downloads for Windows and Mac are on the [Releases](https://github.com/HassanExpo/Tullus/releases) page.
+
+## Versions
+
+Versions follow **MAJOR.MINOR.PATCH**: MAJOR for a new chapter or full overhaul, MINOR for new features, PATCH for fixes.
+
+| Version | Changes |
+|---|---|
+| **v1.2.1** | The Random Encounters setting is only in the Playtest options |
+| **v1.2.0** | Six new Chapter I achievements |
+| **v1.1.2** | NPCs and animals no longer block doorways |
+| **v1.1.1** | Fixed the dead end after Chapter I and stuck spots |
+| **v1.1.0** | Boss battle music, talking to Uri across the counter, ruins exit and Eastern Road fixes |
+| **v1.0.0** | Chapter I: "The Town That Wasn't" (formerly V4) |
+| v0.3.1 | Formerly V3.01 |
 
 ## Tools
 
